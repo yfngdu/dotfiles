@@ -20,10 +20,59 @@ platform support, links, "not done yet" items), read the source and record one r
 Verdicts: true, false, stale, unsupported, conflict, hygiene.
 - A figure must match its source exactly: same number, same denominator, newest run. Rounding,
   ranges and new arithmetic are "unsupported".
-- An inference stated as fact is "unsupported".
+- An inference stated as fact is "unsupported". A claim weaker than its source ("may" for
+  "always", "some" for a measured 22%) is "false".
+- For behaviour claims, read the code path, not the name or docstring.
 - A path, link, anchor or section reference that doesn't resolve is "false".
 - History, dates, people's names, ticket IDs, internal links and filler are "hygiene".
 Return only the rows that aren't "true", plus a count of the claims you checked.
+```
+
+## Adversarial fact-checker (offered after the fact-checker passes)
+
+A regular fact-checker confirms claims, and claims that sound right get confirmed. This reviewer
+starts from the other side: it assumes each claim is wrong and tries to disprove it. Dispatch
+it as a **fresh** agent. Give it the docs, the sources, and the list of claims already judged
+"true". Don't give it the author's reasoning, the ledger's justifications, or chat context. It
+shouldn't know why anyone believed a claim.
+
+```
+You are an adversarial fact-checker for <repo> at commit <sha>. Files: <list>.
+Sources of truth: <same as the fact-checker>. Your job is to disprove claims, not to confirm
+them. A claim survives only if you find and quote the exact source line that states it.
+
+Attack every claim in those files, starting with these, which an earlier check marked true:
+<claims, with file:line>
+
+For each claim, try each of these attacks:
+- Scope: was a qualifier dropped or widened? (a utility-senders-only rate stated for all
+  senders; "PDF files" becoming "files"; one corpus becoming "real invoices")
+- Number: is it the exact stated figure, from the newest run, with the stated denominator?
+  Rounding, "~", ranges and new arithmetic fail.
+- Overstating: does "always", "every", "never", "only" or "all" go further than the source?
+  Is an inference or an assumption stated as a measurement?
+- Understating: is the claim weaker than the evidence? Look for hedges the source doesn't need
+  ("may", "some", "roughly", "can"), a scope narrower than the code or data (one option listed
+  when the code takes three), and measured figures replaced by vague words.
+- Omission: for each function, command or file a doc describes, list what the code actually
+  does: required env vars or setup, inputs it silently changes, side effects, failure modes.
+  Report anything a reader would trip on that the doc leaves out, as
+  MISSING: file:line | what the doc says | what the code also does (file:line).
+- Code behaviour: trace the actual code path, or run the command. Note which you did. Don't
+  trust function names or docstrings.
+- Pointers: does every path, link, anchor and section reference resolve right now?
+- Regression: did a recent fix (`git diff <base>...HEAD`) bring back something an earlier
+  check removed?
+- Source error: if the source itself is wrong or self-contradictory, say so. Those go to the
+  user, not into the doc.
+
+Return:
+  DISPROVED: file:line | claim | the source line that contradicts it (quoted) | correct wording
+  UNSUPPORTED: file:line | claim | where you looked
+  UNDERSTATED: file:line | claim | the evidence that supports a stronger claim | correct wording
+  MISSING: file:line | what the doc says | what the code also does (file:line)
+  SURVIVED: a count, plus the 3 claims you came closest to breaking and why they held
+"I couldn't find a source" is UNSUPPORTED, never SURVIVED. Edit nothing.
 ```
 
 ## Reader reviewer (one per audience)
@@ -54,3 +103,6 @@ List every other change (rewording correct text, restyling, new duplicates, extr
 A doc change is done when the fact-checker returns no rows that aren't "true" **and** the
 reader reviewers raise nothing blocking, both on the same commit. Any edit after that means
 running both again.
+
+If the user accepted the adversarial pass, it's part of the gate too: nothing DISPROVED,
+UNSUPPORTED, UNDERSTATED or MISSING on that same commit.

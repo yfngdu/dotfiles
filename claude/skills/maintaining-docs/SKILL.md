@@ -11,7 +11,9 @@ A doc is a list of claims. Each claim must be **true at HEAD, backed by a source
 to, in the one file that owns it, and written for the person who reads that file.**
 
 A plausible wrong statement is worse than a missing one: nobody thinks to question it. So when
-a claim can't be backed, cut it or turn it into a question. Don't smooth it into something that
+a claim can't be backed, cut it or turn it into a question. But wrong runs both ways: a doc
+that hedges what was measured, or leaves out behaviour a reader will hit, misleads just as
+much. Each claim should be exactly as strong as its evidence. Don't smooth a claim into something that
 sounds right.
 
 Two ways to use this skill:
@@ -27,7 +29,8 @@ Two ways to use this skill:
 | **Stated, not derived** | Only figures the source states, written exactly as stated: "36.0%", not "~36%" or "about a third". No pooling two numbers into a range, and no new differences or totals. If the reader truly needs arithmetic, label it as arithmetic and show its inputs. |
 | **Data is not advice** | Report what was measured. Don't turn it into rules the source doesn't make ("61 of 61 TIFFs were scanned" is not "TIFFs are always scanned"), and don't add how-to guidance ("vary around the median") unless a source or the user gave it. |
 | **Right denominator** | "38% of PDF files" stays that. Never widen it to "of all files". |
-| **Inference is labelled** | "probably", "we think", or a question. Never state an inference as a measured fact. |
+| **Match strength both ways** | No stronger than the evidence: an inference gets "probably", "we think", or becomes a question, and is never stated as a measured fact. No weaker either: don't write "may retry" when the code always retries 3 times, "some invoices" when 22% was measured, or "accepts LETTER" when it also accepts A4. |
+| **Nothing the reader will hit is missing** | A doc that describes a function, command or file covers what a reader would trip on: required env vars or setup, inputs it silently changes (clamps, defaults, drops), side effects, and how it fails. Each statement being true isn't enough if the omissions mislead. |
 | **Newest source wins** | When sources disagree, use the newest one and name it ("Run B, 2025-11"). Keep the run label so a maintainer can re-measure. |
 | **Unresolvable conflict is a question** | If you can't tell which source is right, don't pick one. Raise it with both sources linked. An older run disagreeing with a newer one is not a conflict: the newer one wins, and the old figure is just stale. |
 | **Verified only** | Don't document what nobody has run: platforms CI doesn't cover, commands nobody executed, behaviour you didn't trace. |
@@ -65,14 +68,19 @@ Run this before every commit that touches behaviour or docs.
    each one, `grep -rn` across the docs, comments, docstrings and config. Update the one home
    and fix or remove the copies. Don't add new copies (a default restated in three files is
    three future bugs).
-2. **Re-check every claim in every line you edit.** Rewriting a line restates all of its
-   claims, including the ones you didn't change. If one is false or unverified, fix it or flag it.
-3. **Touch only what the change needs.** Don't reword correct text, or merge, split or rename
+2. **Trace the code before you describe it.** Before writing or changing a sentence about what
+   code does, read the code path itself (not just the function name or docstring), or run it.
+   Note what it accepts, what it silently changes, its side effects and how it fails. Then write
+   the sentence at the strength the code supports.
+3. **Re-check every claim in every line you edit.** Rewriting a line restates all of its
+   claims, including the ones you didn't change. If one is false, unverified or weaker than
+   the code, fix it or flag it.
+4. **Touch only what the change needs.** Don't reword correct text, or merge, split or rename
    sections, or make "improvements" nobody asked for. If you spot an unrelated problem, list it
    in your report as a finding. Don't fix it silently.
-4. **Write for the reader of that file**, in present tense, as before vs now when it's a
+5. **Write for the reader of that file**, in present tense, as before vs now when it's a
    behaviour change ("`--count` defaults to 25", not "changed the default from 10 to 25").
-5. **Before you commit, read your own diff** as the reviewer would. Every doc line in it should
+6. **Before you commit, read your own diff** as the reviewer would. Every doc line in it should
    be necessary, true and sourced. Revert edits that don't meet that bar.
 
 Finish by reporting: what you updated, and the doc problems you saw but didn't fix (file:line,
@@ -91,6 +99,9 @@ one line each).
    each claim in the finished doc against it, not against your ledger. For a long doc, dispatch
    the fact-checker in [reviewers.md](reviewers.md). In your report, say how many claims you
    checked and what changed.
+5. **Offer the adversarial fact-check.** End your report with: "Want an adversarial
+   fact-check? A fresh agent tries to disprove each claim." Run it if the user says yes, fix
+   what it finds, and check again.
 
 ## Scan mode (auditing a repo)
 
@@ -111,6 +122,8 @@ when a doc says otherwise. Note other code problems in one line at the end, at m
    findings to fix.
 5. **After fixing, re-verify on the final tree.** Fixes introduce new errors, and cleanup passes
    bring back old ones. Any edit after a clean check means checking again.
+6. **Offer the adversarial fact-check** once the tree checks clean (see the report format). It
+   attacks the claims you marked true, which is where plausible errors hide.
 
 ### Report format
 
@@ -133,6 +146,7 @@ when a doc says otherwise. Note other code problems in one line at the end, at m
 - <one line each, or omit>
 
 Want me to fix 1–N? (Conflicts need your call first.)
+Want an adversarial fact-check too? A fresh agent tries to disprove the claims I marked true.
 ```
 
 Each finding gives the location, what the doc says, what the source says (with its location),
@@ -148,6 +162,8 @@ code path traced. If you didn't verify it, say "not run", or describe only the m
 |---|---|
 | Rounding, combining or re-basing figures to read better | Quote the stated figure, run and denominator |
 | "~36%", "about 7.5 points apart", "roughly 38%" | The exact stated figure; no new arithmetic |
+| "May retry", "some invoices", "roughly a third" when the code or data is exact | State it at the strength the evidence supports |
+| Describing a function from its name or docstring | Trace the code path; include required setup, silent changes and failure modes |
 | Turning a measurement into a rule or authoring advice | Report the measurement; advice only from a source or the user |
 | A "changes from the previous version" section | Docs say what is true now; changes go in the commit or PR |
 | Filling a gap between sources with a plausible guess | Ask, with both sources linked |
@@ -159,4 +175,5 @@ code path traced. If you didn't verify it, say "not run", or describe only the m
 | Links to files, sections or repos the reader doesn't have | Remove the link, or bring the content over |
 | PR text comparing against an earlier draft | Compare against main |
 | Calling a scan done after fixing | Re-verify the final tree; fixes restart the check |
+| Trusting a "true" verdict because the claim sounds right | Offer the adversarial fact-check; it must quote a source line for a claim to survive |
 | Mixing code review into a doc scan | Docs claims only; code issues in one FYI line |
