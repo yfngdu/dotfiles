@@ -1,0 +1,11 @@
+.DS_Store
+
+# Secrets and machine-specific files never belong here
+.env
+.env.*
+*.local
+*.pem
+*.key
+
+# Local-only skill data (e.g. personal writing samples)
+claude/skills/**/samples.md
